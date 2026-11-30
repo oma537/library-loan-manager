@@ -2,11 +2,11 @@
 
 ## Library Loan Manager
 
-**Oluwatobiloba Michael Akinmade** (UofR ID: _XXXXXXXXX_)
+**Oluwatobiloba Michael Akinmade** (UofR ID: 200498297)
 
 University of Regina — Faculty of Engineering and Applied Science
 
-> **Note:** This project is completed individually, with the instructor's approval.
+> **Note:** This project is completed individually.
 
 ---
 
