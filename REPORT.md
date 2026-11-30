@@ -2,11 +2,11 @@
 
 ## Library Loan Manager
 
-**Oluwatobiloba Michael Akinmade** (UofR ID: 200498297)
+**Oluwatobiloba Michael Akinmade** (UofR ID: _XXXXXXXXX_)
 
 University of Regina — Faculty of Engineering and Applied Science
 
-> **Note:** This project is completed individually.
+> **Note:** This project is completed individually, with the instructor's approval.
 
 ---
 
@@ -37,7 +37,9 @@ University of Regina — Faculty of Engineering and Applied Science
 _To be added as figures are created._
 
 ### List of Tables
-_To be added as tables are created._
+- Table 1: Library business rules
+- Table 2: Design objectives and how they are measured
+- Table 3: Design constraints
 
 ---
 
@@ -77,16 +79,71 @@ Small libraries that track loans manually or in spreadsheets cannot reliably enf
 
 ### 2.2 Design Requirements
 
+The design requirements are based on the library rules in Table 1. These rules define exactly how the application must behave, so they are also the main source of the test requirements in [TESTING.md](TESTING.md).
+
+**Table 1: Library business rules**
+
+| ID | Rule |
+|---|---|
+| R1 | The loan period is **14 days**. A book returned on day 14 or earlier is on time; from day 15 it is overdue. |
+| R2 | A member may hold at most **5 books** on loan at the same time. |
+| R3 | The overdue fine is **$0.25 per day late**, capped at **$10.00 per book**. |
+| R4 | A member **cannot borrow** if their account is inactive, if they owe **$5.00 or more** in unpaid fines, if they have any overdue book, or if they already hold 5 books. |
+| R5 | A book can only be reserved while it is on loan, and only **one reservation** per book is allowed. A member cannot reserve a book they already have. |
+| R6 | When a reserved book is returned, it is **held for 3 days** for the member who reserved it. Only that member can borrow it during the hold. After 3 days the hold expires and the book becomes available. |
+| R7 | A librarian can mark a borrowed or overdue book as **lost**. The member is charged a flat **$25.00** replacement fee instead of the overdue fine. |
+| R8 | Every book is always in exactly one state: **Available, Borrowed, Overdue, On Hold** or **Lost**. |
+| R9 | Only a librarian (logged in with a PIN) can add or remove books, register or deactivate members, mark books as lost, or waive fines. |
+
 This section has the following three subsections:
 
 #### 2.2.1 Functions
-_To be completed (Deliverable 2)._
+
+The application must:
+
+1. **Register** members and **deactivate** member accounts.
+2. **Add**, **remove** and **search for** books in the catalogue.
+3. **Lend** a book to a member after **checking** that the member is eligible (R2, R4).
+4. **Return** a book and **calculate** any overdue fine (R1, R3).
+5. **Reserve** a book that is on loan and **hold** it for the reserving member when it is returned (R5, R6).
+6. **Track** and **update** the state of every book (R8).
+7. **Mark** a book as lost and **charge** the replacement fee (R7).
+8. **Record** fine payments and **display** a member's loans and balance.
+9. **Authenticate** the librarian before allowing administrative actions (R9).
+10. **Save** all data to a file after every transaction and **load** it when the application starts.
 
 #### 2.2.2 Objectives
-_To be completed (Deliverable 2)._
+
+**Table 2: Design objectives and how they are measured**
+
+| Objective | Description | How it is measured |
+|---|---|---|
+| **Correct** | Borrowing decisions, fines and state changes always follow the rules in Table 1. | All test cases in TESTING.md pass. |
+| **Testable** | Business rules can be tested on their own, without the console interface or the real system clock. | Model classes reach at least 85% statement coverage through automated JUnit tests. |
+| **Reliable** | No data is lost and invalid input does not crash the application. | Data survives a restart; every invalid input test produces an error message instead of an exception. |
+| **Maintainable** | Code is cleanly split into Model, View and Controller and is well commented. | No business logic in View classes; every public method has a comment. |
+| **Usable** | Menus and messages are clear, and every refusal explains why. | Every rejected action (for example "owes $5.00 or more") displays its reason. |
+| **Lightweight** | Runs on any ordinary laptop with no extra software beyond Java. | Starts and runs with only Java 17 installed. |
 
 #### 2.2.3 Constraints
-_To be completed (Deliverable 2)._
+
+Each constraint is either satisfied or not. The constraints cover all six design constraint categories in the project description.
+
+**Table 3: Design constraints**
+
+| # | Category | Constraint |
+|---|---|---|
+| C1 | Technical | The application must be written in Java 17 using the MVC architecture, as a console application. |
+| C2 | Technical | The application must be developed with TDD, and all tests must be automated with JUnit 5 and run with `mvn test`. |
+| C3 | Technical | The test suite must include path, data flow, integration, boundary value, equivalence class, decision table, state transition and use case testing. |
+| C4 | Economic | The application must cost $0 to build and run: only free, open-source tools, and no paid database server or hosting. |
+| C5 | Regulatory compliance (Security and Access) | Administrative actions (R9) must require the librarian PIN, and the PIN must not be stored in plain text. |
+| C6 | Regulatory compliance (Privacy) | The application must store only the personal information needed to run loans (member ID, name and email), following the "limiting collection" principle of Canada's federal privacy law, PIPEDA [1]. |
+| C7 | Reliability | Data must be saved to file after every transaction so that no completed transaction is lost if the application closes unexpectedly. |
+| C8 | Sustainability and Environmental | The application must run offline on existing hardware and store data in plain-text files, so it needs no servers or new equipment. |
+| C9 | Ethics | The same rules must apply to every member, fines must be capped (R3), and every fine must be shown to the member with how it was calculated. |
+| C10 | Societal Impact | Fines must be capped and borrowing must only be blocked for clear, stated reasons, so that access to books is not unfairly restricted. |
+| C11 | Time | The project must be completed by one developer by the final deadline of December 3, 2026.
 
 ---
 
@@ -132,7 +189,7 @@ _To be completed._
 
 ## 7. References
 
-_References will be listed in IEEE style and cited in the text._
+[1] Office of the Privacy Commissioner of Canada, "PIPEDA Fair Information Principle 4 – Limiting Collection," [Online]. Available: https://www.priv.gc.ca/en/privacy-topics/privacy-laws-in-canada/the-personal-information-protection-and-electronic-documents-act-pipeda/p_principle/principles/p_collection/. [Accessed: Nov. 30, 2026].
 
 ---
 
