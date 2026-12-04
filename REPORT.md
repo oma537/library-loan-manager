@@ -382,7 +382,7 @@ The full test plan, with the test requirements and every test case for each tech
 
 ## 4. Team Work
 
-This project is completed by one student, with the instructor's approval. Because there is no team, the task-distribution meetings in the template are replaced by **progress reviews**: one at the end of each working session, recorded in the template's format, plus check-ins with the instructor.
+This project is completed by one student, with the instructor's approval. Because there is no team, the task-distribution meetings in the template are replaced by **progress reviews**: one at the end of each working session, recorded in the template's format.
 
 ### 4.1 Progress Review 1
 
@@ -413,10 +413,6 @@ This project is completed by one student, with the instructor's approval. Becaus
 | Team Member | Previous Task | Completion State | Next Task |
 |---|---|---|---|
 | Oluwatobiloba Akinmade | Sections 2.1, 2.2, 3.1, 3.2 and business case | 100% | Final solution code with TDD, test suite, TESTING.md, Section 3.3 |
-
-### 4.4 Instructor Check-ins
-
-_Add each check-in with the instructor (for example, approval to complete the project individually) in the same format: date, time, agenda and outcome._
 
 ---
 
