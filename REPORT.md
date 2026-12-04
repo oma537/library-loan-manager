@@ -437,12 +437,12 @@ The project was planned from November 29 to the final submission on December 7, 
 | G | Integration and use case tests | 1 | F | 6 | 7 | 6 | 7 | 0 | Yes | Done Dec 4 |
 | H | TESTING.md test plan | 1 | G | 7 | 8 | 8 | 9 | 1 | No | Done Dec 4 |
 | I | REPORT.md Sections 3.3, 5, 6 | 1 | G | 7 | 8 | 7 | 8 | 0 | Yes | Done Dec 4 |
-| J | Presentation slides | 1 | I | 8 | 9 | 8 | 9 | 0 | Yes | Not started |
+| J | Presentation slides | 1 | I | 8 | 9 | 8 | 9 | 0 | Yes | Done Dec 4 |
 | K | Final submission (email commit hash) – milestone | 0 | C, H, I, J | 9 | 9 | 9 | 9 | 0 | Yes | Due Dec 7 |
 
 **Critical path:** A → B → D → E → F → G → I → J → K (9 days). Any delay to these tasks delays the final submission. Task C (business case) has 6 days of slack and task H (TESTING.md) has 1 day.
 
-**Progress against the plan:** Tasks B–D finished one day early (all on November 30). The Model, View and Controller (E–G) started one day late, on December 4, but E–I were all completed that day, which brought the project back ahead of the planned critical path.
+**Progress against the plan:** Tasks B–D finished one day early (all on November 30). The Model, View and Controller (E–G) started one day late, on December 4, but E–I were all completed that day, which brought the project back ahead of the planned critical path. The presentation slides (J) were also completed on December 4, three days ahead of plan, leaving only the final submission (K).
 
 ```mermaid
 gantt
@@ -460,7 +460,7 @@ gantt
     G Integration and use case tests   :done, crit, g, after f, 1d
     H TESTING.md                       :done, h, after g, 1d
     I REPORT.md 3.3, 5, 6              :done, crit, i, after g, 1d
-    J Presentation slides              :crit, j, after i, 1d
+    J Presentation slides              :done, crit, j, after i, 1d
     K Final submission                 :milestone, crit, k, 2026-12-07, 0d
 ```
 _Figure 4: Gantt chart (planned dates; critical tasks highlighted)_
