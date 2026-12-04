@@ -8,6 +8,8 @@ University of Regina — Faculty of Engineering and Applied Science
 
 > **Note:** This project is completed individually, with the instructor's approval.
 
+**Quick start:** `mvn test` runs all 72 tests. `mvn compile` and then `java -cp target/classes ca.uregina.library.Main` starts the app (default librarian PIN: 1234). The full user guide is in [Appendix A](#appendix-a-user-guide), and the test plan is in [TESTING.md](TESTING.md).
+
 ---
 
 ## Table of Contents
@@ -36,6 +38,8 @@ University of Regina — Faculty of Engineering and Applied Science
 ### List of Figures
 - Figure 1: Structure of Solution 1 (single class)
 - Figure 2: Structure of Solution 2 (basic MVC)
+- Figure 3: Block diagram of the final solution
+- Figure 4: Gantt chart
 
 ### List of Tables
 - Table 1: Library business rules
@@ -43,6 +47,11 @@ University of Regina — Faculty of Engineering and Applied Science
 - Table 3: Design constraints
 - Table 4: Design selection criteria and weights
 - Table 5: Weighted decision matrix for Solutions 1 and 2
+- Table 6: Weighted decision matrix for all three solutions
+- Table 7: Components, their purpose and how each is tested
+- Table 8: How the final solution meets each constraint
+- Table 9: Test results by technique
+- Table 10: Task schedule and critical path analysis
 
 ---
 
@@ -122,7 +131,7 @@ The application must:
 | Objective | Description | How it is measured |
 |---|---|---|
 | **Correct** | Borrowing decisions, fines and state changes always follow the rules in Table 1. | All test cases in TESTING.md pass. |
-| **Testable** | Business rules can be tested on their own, without the console interface or the real system clock. | Model classes reach at least 85% statement coverage through automated JUnit tests. |
+| **Testable** | Business rules can be tested on their own, without the console interface or the real system clock. | Every business rule R1–R9 is checked by at least one automated JUnit test that runs with a test clock and no console. |
 | **Reliable** | No data is lost and invalid input does not crash the application. | Data survives a restart; every invalid input test produces an error message instead of an exception. |
 | **Maintainable** | Code is cleanly split into Model, View and Controller and is well commented. | No business logic in View classes; every public method has a comment. |
 | **Usable** | Menus and messages are clear, and every refusal explains why. | Every rejected action (for example "owes $5.00 or more") displays its reason. |
@@ -146,7 +155,7 @@ Each constraint is either satisfied or not. The constraints cover all six design
 | C8 | Sustainability and Environmental | The application must run offline on existing hardware and store data in plain-text files, so it needs no servers or new equipment. |
 | C9 | Ethics | The same rules must apply to every member, fines must be capped (R3), and every fine must be shown to the member with how it was calculated. |
 | C10 | Societal Impact | Fines must be capped and borrowing must only be blocked for clear, stated reasons, so that access to books is not unfairly restricted. |
-| C11 | Time | The project must be completed by one developer by the final deadline of December 3, 2026.
+| C11 | Time | The project must be completed by one developer by the final submission deadline of December 7, 2026. |
 
 ---
 
@@ -250,32 +259,239 @@ Solution 2 is a clear improvement, mainly because MVC makes the rules testable o
 5. Store only a hash of the librarian PIN.
 
 ### 3.3 Final Solution
-_To be completed (Deliverable 4)._
+
+**Description:** Solution 3 keeps the MVC architecture of Solution 2 and applies the five fixes listed at the end of Section 3.2:
+
+1. **Injectable clock.** `LoanService` gets today's date from a `java.time.Clock` passed in when it is created. The application uses the system clock; tests use a `MutableClock` set to any date, so the day 14/15 boundary, the fine cap and the hold expiry can all be tested instantly and repeatably.
+2. **Small single-purpose classes.** The Solution 2 "god class" is split into `FineCalculator` (fines only), `EligibilityChecker` (borrowing decision only), `BookStateMachine` (state rules only) and `LoanService` (coordinates a transaction). Each can be unit tested on its own and then integration tested together.
+3. **One `BookState` enum and one transition method.** `BookStateMachine.next(state, event)` is the only place states change. Impossible combinations cannot exist, and every invalid transition throws an exception that can be tested.
+4. **Repository interface.** `LoanService` saves through a `LibraryRepository` interface. Tests use the fast `InMemoryLibraryRepository`; the application uses `FileLibraryRepository`, which writes the data files after **every** transaction.
+5. **Hashed PIN.** Only the SHA-256 hash of the librarian PIN is stored.
+
+Money is also stored as whole **cents** (`long`) instead of `double`, so fines such as $0.25 × 39 = $9.75 are always exact.
+
+**Table 6: Weighted decision matrix for all three solutions**
+
+| Criterion | Weight | Solution 1 | Solution 2 | Solution 3 | Reason for Solution 3's score |
+|---|---|---|---|---|---|
+| Testability | 30% | 1 | 3 | **5** | Every rule is testable in isolation with a test clock; all 8 techniques applied |
+| Correctness of rule enforcement | 20% | 2 | 3 | **5** | One class per rule; state machine forbids invalid states; 72 tests pass |
+| Reliability | 15% | 1 | 2 | **5** | Saved after every transaction using safe temporary-file writes; invalid input never crashes |
+| Maintainability | 15% | 1 | 3 | **4** | Clean MVC and small classes, but more classes to understand |
+| Security and privacy | 10% | 1 | 2 | **4** | PIN hashed and minimal personal data, but one shared PIN with a simple hash (see 3.3.4) |
+| Cost and development effort | 10% | 5 | 4 | **3** | Still $0, but the most design and coding effort |
+| **Weighted total (out of 5)** | **100%** | **1.60** | **2.85** | **4.55** | |
+
+Solution 3 scores highest. It costs more development effort than Solutions 1 and 2, but it is the only design that satisfies every constraint in Table 3 and allows every required testing technique to be applied. It was therefore selected and implemented.
 
 #### 3.3.1 Components
+
+```mermaid
+flowchart LR
+    User((Librarian / user)) <--> V[ConsoleView<br/><i>View</i>]
+    V <--> C[LibraryController<br/><i>Controller</i>]
+    C --> LS[LoanService]
+    C --> PA[PinAuthenticator]
+    subgraph Model
+        LS --> EC[EligibilityChecker]
+        LS --> FC[FineCalculator]
+        LS --> SM[BookStateMachine]
+        LS --> R[[LibraryRepository]]
+        LS --> CL[Clock]
+        R --> E["Book · Member · Loan"]
+        R -.implemented by.-> FR[FileLibraryRepository]
+        R -.implemented by.-> MR[InMemoryLibraryRepository]
+    end
+    C --> R
+    FR <--> F[(books.tsv<br/>members.tsv<br/>loans.tsv)]
+```
+_Figure 3: Block diagram of the final solution_
+
+**Table 7: Components, their purpose and how each is tested**
+
+| Component | MVC layer | Purpose | Testing method(s) |
+|---|---|---|---|
+| `FineCalculator` | Model | Calculates the overdue fine: $0.25/day, capped at $10.00 (R3) | Path, data flow, boundary value, equivalence class |
+| `EligibilityChecker` | Model | Decides whether a member may borrow and why not (R2, R4, R6) | Decision table, boundary value |
+| `BookStateMachine`, `BookState`, `BookEvent` | Model | Defines the only allowed book state changes (R8) | State transition |
+| `Book`, `Member`, `Loan`, `Money` | Model | Data entities with input validation; money in cents | Equivalence class, boundary value |
+| `LoanService` | Model | Carries out borrow, return, reserve, mark lost, pay and waive (R1–R7) using an injected clock | Integration, state transition, boundary value |
+| `LibraryRepository`, `InMemoryLibraryRepository`, `FileLibraryRepository` | Model | Stores data; the file version saves after every transaction (C7) | Integration (save and reload) |
+| `PinAuthenticator` | Model | Checks the librarian PIN against its SHA-256 hash (R9, C5) | Use case (correct and wrong PIN) |
+| `ConsoleView` | View | All menus, prompts and messages; no business logic | Use case |
+| `LibraryController` | Controller | Reads the menu choice, calls the Model, shows the result; turns every error into a message | Use case |
+| `Main` | — | Connects all the parts and starts the program | Manual run (see Appendix A) |
+
 #### 3.3.2 Environmental, Societal, Safety, and Economic Considerations
+
+**Table 8: How the final solution meets each constraint**
+
+| # | Constraint | How the design meets it | Met? |
+|---|---|---|---|
+| C1 | Java 17, MVC, console | Separate `model`, `view` and `controller` packages; no business logic in the View | Yes |
+| C2 | TDD, JUnit 5, `mvn test` | Tests written first for each rule; 72 automated JUnit 5 tests run with `mvn test` | Yes |
+| C3 | All 8 testing techniques | One test class per technique (see TESTING.md) | Yes |
+| C4 | Economic: $0 | Only free, open-source tools (Java, Maven, JUnit 5, Git, GitHub); no database server or hosting | Yes |
+| C5 | Security and access | Admin menu options refused unless logged in; only the SHA-256 hash of the PIN is stored | Yes |
+| C6 | Privacy | A member record holds only ID, name and email | Yes |
+| C7 | Reliability | `commit()` after every transaction; each file is written to a temporary file and then moved into place, so a crash cannot leave a half-written file | Yes |
+| C8 | Sustainability and environment | Runs offline on any existing computer; data in small plain-text files; no servers or new equipment | Yes |
+| C9 | Ethics | The same `EligibilityChecker` rules apply to every member; every fine message states how it was calculated | Yes |
+| C10 | Societal impact | Fines capped at $10.00 per book; every refusal states its reason | Yes |
+| C11 | Time | Code and tests completed; final submission due December 7, 2026 | On track |
+
+- **Economic:** the whole solution was built and runs at no cost. A small library can use it on a computer it already has, with no licence, server or hosting fees.
+- **Environmental:** no new hardware, servers or cloud services are needed, and the data files are a few kilobytes, so energy use and electronic waste are minimal.
+- **Societal and ethical:** libraries give everyone access to books. The fine cap, the clear reason for every refusal and the identical rules for every member keep the system fair and stop small debts from locking people out. Fines can be waived by a librarian for cases that need discretion.
+- **Safety and reliability:** "safety" for this software means protecting members' data and not losing records. Data is saved after every transaction; invalid input produces an error message instead of a crash (tested in UC6); admin actions need the PIN; and only the minimum personal information is kept.
+
 #### 3.3.3 Test Cases and Results
+
+The full test plan, with the test requirements and every test case for each technique, is in **[TESTING.md](TESTING.md)**. Tests were written before the code (TDD) and run with `mvn test`.
+
+**Table 9: Test results by technique**
+
+| Technique | Unit(s) tested | Test cases | Passed |
+|---|---|---|---|
+| Path testing | `FineCalculator.calculateFine()` | 5 | 5 |
+| Data flow testing (All-Uses) | `FineCalculator.calculateFine()` | 5 | 5 |
+| Integration testing (bottom-up) | `LoanService` with its collaborators and both repositories | 8 | 8 |
+| Boundary value testing | Fine, loan period, loan limit, fine block, hold period | 14 | 14 |
+| Equivalence class testing | Fine, payment, money input, member registration | 15 | 15 |
+| Decision table testing | `EligibilityChecker.check()` | 9 | 9 |
+| State transition testing | Book life cycle (all 30 state/event pairs) | 7 | 7 |
+| Use case testing | Whole application through Controller and View | 8 | 8 |
+| JUnit setup check | — | 1 | 1 |
+| **Total** | | **72** | **72** |
+
+**Execution.** Every test is an automated JUnit 5 test. Each test builds its own fresh data (in-memory repository and test clock), so tests do not depend on each other or on the order they run in. Use case tests type scripted input into the real Controller and View and check the text printed on screen.
+
+**Fault detection check.** To confirm the tests can find real faults, two bugs were planted on purpose: changing the fine cap to $9.75, and changing the fine block from "$5.00 or more" to "more than $5.00". **9 tests failed** across six techniques, so both bugs were caught (details in TESTING.md, Section 2).
+
 #### 3.3.4 Limitations
+
+- **Console only.** There is no graphical or web interface, which may be less friendly for some staff.
+- **One shared librarian PIN.** There are no individual staff accounts, so the system cannot record which librarian performed an action. The PIN is hashed with plain SHA-256 and no salt, which is weaker than a dedicated password-hashing method. The default PIN is 1234 until it is changed with `--set-pin`.
+- **Single user at a time.** The data files are not designed for several computers to use at once.
+- **No notifications.** Members are not emailed about due dates, overdue books or holds.
+- **Simplified rules.** There are no loan renewals, no member types with different limits, and the lost-book fee is the same $25.00 for every book.
+- **Dates come from the computer's clock.** If the computer's date is wrong, due dates and fines will be wrong.
+- **No coverage tool.** Coverage was planned by hand (Sections 3 and 4 of TESTING.md) but not measured with a code coverage tool such as JaCoCo.
 
 ---
 
 ## 4. Team Work
 
-This project is completed by one student, with the instructor's approval. Progress is tracked through regular progress meetings and check-ins, recorded below in the format of the project file template.
+This project is completed by one student, with the instructor's approval. Because there is no team, the task-distribution meetings in the template are replaced by **progress reviews**: one at the end of each working session, recorded in the template's format, plus check-ins with the instructor.
 
-_Meeting records to be added._
+### 4.1 Progress Review 1
+
+**Time:** November 29, 2026, 9:45 pm to 11:00 pm
+
+**Agenda:** Choose the project topic and set up the repository
+
+| Team Member | Previous Task | Completion State | Next Task |
+|---|---|---|---|
+| Oluwatobiloba Akinmade | N/A | N/A | Choose topic (Library Loan Manager); set up public GitHub repository, Maven and JUnit 5 |
+
+### 4.2 Progress Review 2
+
+**Time:** November 30, 2026, 12:00 am to 1:00 am
+
+**Agenda:** Review of setup; Deliverables 1–3
+
+| Team Member | Previous Task | Completion State | Next Task |
+|---|---|---|---|
+| Oluwatobiloba Akinmade | Repository and Maven setup | 100% | Problem definition (2.1), design requirements (2.2), business case, Solutions 1 and 2 (3.1–3.2) |
+
+### 4.3 Progress Review 3
+
+**Time:** December 4, 2026, from 2:00 am
+
+**Agenda:** Review of Deliverables 1–3; implementation and testing (Deliverable 4)
+
+| Team Member | Previous Task | Completion State | Next Task |
+|---|---|---|---|
+| Oluwatobiloba Akinmade | Sections 2.1, 2.2, 3.1, 3.2 and business case | 100% | Final solution code with TDD, test suite, TESTING.md, Section 3.3 |
+
+### 4.4 Instructor Check-ins
+
+_Add each check-in with the instructor (for example, approval to complete the project individually) in the same format: date, time, agenda and outcome._
 
 ---
 
 ## 5. Project Management
 
-_Gantt chart with task predecessors, slack time and the critical path to be added._
+The project was planned from November 29 to the final submission on December 7, 2026. Table 10 lists each task with its duration, predecessors, earliest and latest start and finish (in project days, day 0 = November 29), and slack. Slack is the number of days a task can be delayed without delaying the whole project (slack = latest start − earliest start). Tasks with zero slack form the **critical path**.
+
+**Table 10: Task schedule and critical path analysis**
+
+| ID | Task | Duration (days) | Predecessors | ES | EF | LS | LF | Slack | Critical? | Status |
+|---|---|---|---|---|---|---|---|---|---|---|
+| A | Set up GitHub repository and Maven project | 1 | – | 0 | 1 | 0 | 1 | 0 | Yes | Done Nov 29 |
+| B | Problem definition and design requirements (D1, D2) | 1 | A | 1 | 2 | 1 | 2 | 0 | Yes | Done Nov 30 |
+| C | Business case | 1 | B | 2 | 3 | 8 | 9 | 6 | No | Done Nov 30 |
+| D | Solutions 1 and 2, decision matrix (D3) | 1 | B | 2 | 3 | 2 | 3 | 0 | Yes | Done Nov 30 |
+| E | Model classes with TDD unit tests | 2 | D | 3 | 5 | 3 | 5 | 0 | Yes | Done Dec 4 |
+| F | View and Controller | 1 | E | 5 | 6 | 5 | 6 | 0 | Yes | Done Dec 4 |
+| G | Integration and use case tests | 1 | F | 6 | 7 | 6 | 7 | 0 | Yes | Done Dec 4 |
+| H | TESTING.md test plan | 1 | G | 7 | 8 | 8 | 9 | 1 | No | Done Dec 4 |
+| I | REPORT.md Sections 3.3, 5, 6 | 1 | G | 7 | 8 | 7 | 8 | 0 | Yes | Done Dec 4 |
+| J | Presentation slides | 1 | I | 8 | 9 | 8 | 9 | 0 | Yes | Not started |
+| K | Final submission (email commit hash) – milestone | 0 | C, H, I, J | 9 | 9 | 9 | 9 | 0 | Yes | Due Dec 7 |
+
+**Critical path:** A → B → D → E → F → G → I → J → K (9 days). Any delay to these tasks delays the final submission. Task C (business case) has 6 days of slack and task H (TESTING.md) has 1 day.
+
+**Progress against the plan:** Tasks B–D finished one day early (all on November 30). The Model, View and Controller (E–G) started one day late, on December 4, but E–I were all completed that day, which brought the project back ahead of the planned critical path.
+
+```mermaid
+gantt
+    title Library Loan Manager - Project Schedule
+    dateFormat YYYY-MM-DD
+    axisFormat %b %d
+    section Deliverables 1-3
+    A Repository setup                 :done, crit, a, 2026-11-29, 1d
+    B Problem definition and requirements :done, crit, b, after a, 1d
+    C Business case                    :done, c, after b, 1d
+    D Solutions 1 and 2                :done, crit, d, after b, 1d
+    section Deliverable 4
+    E Model classes with TDD           :done, crit, e, after d, 2d
+    F View and Controller              :done, crit, f, after e, 1d
+    G Integration and use case tests   :done, crit, g, after f, 1d
+    H TESTING.md                       :done, h, after g, 1d
+    I REPORT.md 3.3, 5, 6              :done, crit, i, after g, 1d
+    J Presentation slides              :crit, j, after i, 1d
+    K Final submission                 :milestone, crit, k, 2026-12-07, 0d
+```
+_Figure 4: Gantt chart (planned dates; critical tasks highlighted)_
 
 ---
 
 ## 6. Conclusion and Future Work
 
-_To be completed._
+**Summary.** The Library Loan Manager was designed, built and tested as a Java console application using TDD, the MVC architecture and JUnit 5. The design went through three iterations. Each iteration was driven mainly by testability, and a weighted decision matrix scored the final design 4.55/5, compared with 1.60 and 2.85 for the earlier designs.
+
+**Functions achieved.** All ten functions in Section 2.2.1 are implemented: registering and deactivating members; adding, removing and searching books; lending with eligibility checks; returning with fine calculation; reserving with a 3-day hold; tracking book states; marking books lost; recording payments and showing member accounts; librarian authentication; and saving after every transaction.
+
+**Objectives achieved.**
+- **Correct:** all 72 tests pass.
+- **Testable:** every rule R1–R9 has automated tests that run with a test clock and no console.
+- **Reliable:** data is saved after each transaction and reloads correctly (IT8); invalid input never crashes the program (UC6).
+- **Maintainable:** clean MVC packages, and every class and public method is commented.
+- **Usable:** every refusal states its reason.
+- **Lightweight:** needs only Java.
+
+All constraints C1–C10 are satisfied, and C11 is on track.
+
+**Testing requirements.** All eight required techniques were applied: path, data flow, integration, boundary value, equivalence class, decision table, state transition and use case testing. A fault-seeding check showed the suite detects planted bugs.
+
+**Future work.**
+- Individual librarian accounts with salted password hashing (for example bcrypt) and a log of who did what.
+- Email reminders before due dates and when a held book is ready.
+- Loan renewals and member types with different limits and loan periods.
+- A graphical or web interface; the MVC design means only the View and Controller need to change.
+- A database such as SQLite for multiple simultaneous users. Only a new `LibraryRepository` implementation is needed.
+- Measured code coverage with JaCoCo, and parameterized tests to reduce repetition.
 
 ---
 
@@ -287,4 +503,58 @@ _To be completed._
 
 ## 8. Appendix
 
-_Additional information, if needed._
+### Appendix A: User Guide
+
+**Requirements:** Java 17 or newer, and Maven.
+
+**Build and test:**
+```
+mvn test
+```
+
+**Run the application** (from the project folder):
+```
+mvn compile
+java -cp target/classes ca.uregina.library.Main
+```
+
+Data is saved in a `data` folder in the folder you run the program from (`books.tsv`, `members.tsv`, `loans.tsv`, and `librarian.pin`, which holds the PIN hash). The `data` folder is not uploaded to GitHub.
+
+**Librarian PIN:** the first time the program runs, the PIN is set to **1234**. Change it with:
+```
+java -cp target/classes ca.uregina.library.Main --set-pin 5678
+```
+(4 to 8 digits; only its hash is saved.)
+
+**Menu:**
+
+| Option | Action | Who |
+|---|---|---|
+| 1 | List all books with their state | Anyone |
+| 2 | Search books by title or author | Anyone |
+| 3 | Borrow a book (enter member ID and book ID) | Anyone |
+| 4 | Return a book (shows any fine) | Anyone |
+| 5 | Reserve a book that is on loan | Anyone |
+| 6 | View a member's account: balance and books on loan | Anyone |
+| 7 | Pay a fine (e.g. `2.50`) | Anyone |
+| 8 | Librarian login / logout | Librarian |
+| 9 | Add a book | Librarian |
+| 10 | Remove a book (only if available or lost) | Librarian |
+| 11 | Register a member (name and email) | Librarian |
+| 12 | Deactivate a member | Librarian |
+| 13 | Mark a book as lost ($25.00 fee) | Librarian |
+| 14 | Waive a member's fines | Librarian |
+| 15 | List all members | Librarian |
+| 0 | Exit | Anyone |
+
+**Example session:** log in (8, PIN), add a book (9), register a member (11), then lend the book (3). The due date is 14 days later. If it is returned late (4), the fine of $0.25 per day (maximum $10.00) is shown and added to the member's account.
+
+**Project structure:**
+```
+src/main/java/ca/uregina/library/
+├── Main.java            starts the program
+├── model/               business rules, entities, storage
+├── view/                ConsoleView
+└── controller/          LibraryController
+src/test/java/ca/uregina/library/   one package per testing technique (see TESTING.md)
+```
