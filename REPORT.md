@@ -8,6 +8,8 @@ University of Regina — Faculty of Engineering and Applied Science
 
 > **Note:** This project is completed individually, with the instructor's approval.
 
+**Presentation video:** https://youtu.be/gSQBQEwUpto (slides: [docs/Library_Loan_Manager_Presentation.pptx](docs/Library_Loan_Manager_Presentation.pptx))
+
 **Quick start:** `mvn test` runs all 72 tests. `mvn compile` and then `java -cp target/classes ca.uregina.library.Main` starts the app (default librarian PIN: 1234). The full user guide is in [Appendix A](#appendix-a-user-guide), and the test plan is in [TESTING.md](TESTING.md).
 
 ---
